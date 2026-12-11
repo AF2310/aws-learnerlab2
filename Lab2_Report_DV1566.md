@@ -303,11 +303,9 @@ sysbench cpu --cpu-max-prime=20000 --threads=1 --time=60 run
 
 The test ran for 60 seconds using a single thread and a maximum prime number of 20000. We monitored CPU utilization in Cloudwatch before, during and also after the benchmark. The graph here shows a clear increase in CPU utilization during the tests, reaching approximately 17% before it returned to a low level.  This shows that the benchmark generated a measurable increase in CPU activity, while the instance returned towards its previous usage level after the tests were performed.
 
-<p align="center">
-  <img src="sysbench_cpu_before.png" width="32%">
-  <img src="sysbench_cpu_during.png" width="32%">
-  <img src="sysbench_cpu_after.png" width="32%">
-</p>
+![CPU before test](sysbench_cpu_before.png.png)
+![CPU during test](sysbench_cpu_during.png.png)
+![CPU after test](sysbench_cpu_after.png.png)
 
 For disc I/O tests, we used Sysbench to perform random read and write operations with 4KB blocks and a test file size of 1 GB. The test was configured to run for 120 seconds using one thread:
 
@@ -339,11 +337,9 @@ sysbench fileio \
 
 The initial Cloudwatch screenshot was taken after the Sysbench preparation command had been executed. It therefore does not represent a completely idle starting point, but still shows the preparation steps' metrics. During the actual random read write tests, the metrics showed further disc activity, before decreasing again after the benchmark was finished. After the benchmark was completed, the EBS metrics decreased towards their previous levels, which indicates that the additional disc activity was associated with the system workload.  
 
-<p align="center">
-  <img src="sysbench_fileio_after_prepare.png" width="32%">
-  <img src="sysbench_fileio_during.png" width="32%">
-  <img src="sysbench_fileio_after.png" width="32%">
-</p>
+![Disk after preparation](sysbench_fileio_after_prepare.png.png)
+![Disk during test](sysbench_fileio_during.png.png)
+![Disk after test](sysbench_fileio_after.png.png)
 
 Together, these additional tests give another example of how CPU utilization and EBS activity change in response to controlled workloads. They also complement the earlier benchmarks by showing the instance's behaviour during single threaded CPU and mixed random read write disc operations. 
 
