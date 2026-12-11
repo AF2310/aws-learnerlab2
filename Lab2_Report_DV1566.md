@@ -57,7 +57,7 @@ PS C:\Users\moner\cloudlab1> Write-Output "PUB_RT=$PUB_RT PRIV_RT=$PRIV_RT"
 PUB_RT=rtb-03a17a637ec9308dd PRIV_RT=rtb-0af14061efe0390fb
 ```
 
-We turned on auto public ip for the public subnet (subnet-0506cc550ee106f6e) and linked it to the public route table (rtb-03a17a637ec9308dd) which sends 0.0.0.0/0 traffic to the internet gateway (igw-0d5f142fb7fd0be91). We need this so we can ssh in from our laptop and download ubuntu packages. For the private subnet (subnet-09e658a745fc2f8e0), we left auto public ip off and linked the private route table (rtb-0af14061efe0390fb) which only has the local vpc route 172.31.0.0/16 -> local. This means nobody from the internet can reach the private machine directly, but it can still talk to our public subnet inside the vpc.
+We turned on auto public ip for the public subnet (subnet-0506cc550ee106f6e) and linked it to the public route table (rtb-03a17a637ec9308dd) which sends 0.0.0.0/0 traffic to the internet gateway (igw-0d5f142fb7fd0be91). We need this so we can ssh in from our laptop and download ubuntu packages. For the private subnet (subnet-09e658a745fc2f8e0), we left auto public ip off and linked the private route table (rtb-0af14061efe0390fb) which only has the local vpc route 172.31.0.0/16 -> local. This means that no external client can reach the private machine directly, but it can still talk to our public subnet inside the vpc.
 
 The console screenshots below were taken later on 2026-12-11 and show both subnets, their route tables, the public ip setting, and the internet gateway attached to our vpc:
 
@@ -292,6 +292,60 @@ The cloudwatch graphs exported on 2026-12-11 show the exact same behavior during
 ![Public-Client CPUUtilization Graph (2026-12-11)](cw_public_cpu.png)
 
 ![Public-Client EBS Disk Graph (2026-12-11)](cw_public_ebs.png)
+
+### Additional single threaded performance tests
+
+In addition to the earlier benchmarks, we performed further CPU and disc I/O tests on the public EC2 instance. These tests made use of only a single thread and different parameters, which allowed us to observe the instances resource usage under smaller workloads and compare the results with the earlier multi-threaded tests. For the CPU tests we use the following command.
+
+```powershell
+sysbench cpu --cpu-max-prime=20000 --threads=1 --time=60 run
+```
+
+The test ran for 60 seconds using a single thread and a maximum prime number of 20000. We monitored CPU utilization in Cloudwatch before, during and also after the benchmark. The graph here shows a clear increase in CPU utilization during the tests, reaching approximately 17% before it returned to a low level.  This shows that the benchmark generated a measurable increase in CPU activity, while the instance returned towards its previous usage level after the tests were performed.
+
+<p align="center">
+  <img src="sysbench_cpu_before.png" width="32%">
+  <img src="sysbench_cpu_during.png" width="32%">
+  <img src="sysbench_cpu_after.png" width="32%">
+</p>
+
+For disc I/O tests, we used Sysbench to perform random read and write operations with 4KB blocks and a test file size of 1 GB. The test was configured to run for 120 seconds using one thread:
+
+```powershell
+sysbench fileio \
+  --file-total-size=1G \
+  --file-test-mode=rndrw \
+  --file-block-size=4K \
+  --time=120 \
+  --threads=1 \
+  prepare
+
+sysbench fileio \
+  --file-total-size=1G \
+  --file-test-mode=rndrw \
+  --file-block-size=4K \
+  --time=120 \
+  --threads=1 \
+  run
+
+sysbench fileio \
+  --file-total-size=1G \
+  --file-test-mode=rndrw \
+  --file-block-size=4K \
+  --time=120 \
+  --threads=1 \
+  cleanup
+```
+
+The initial Cloudwatch screenshot was taken after the Sysbench preparation command had been executed. It therefore does not represent a completely idle starting point, but still shows the preparation steps' metrics. During the actual random read write tests, the metrics showed further disc activity, before decreasing again after the benchmark was finished. After the benchmark was completed, the EBS metrics decreased towards their previous levels, which indicates that the additional disc activity was associated with the system workload.  
+
+<p align="center">
+  <img src="sysbench_fileio_after_prepare.png" width="32%">
+  <img src="sysbench_fileio_during.png" width="32%">
+  <img src="sysbench_fileio_after.png" width="32%">
+</p>
+
+Together, these additional tests give another example of how CPU utilization and EBS activity change in response to controlled workloads. They also complement the earlier benchmarks by showing the instance's behaviour during single threaded CPU and mixed random read write disc operations. 
 
 ### 2.3 Task 3 Load Generation, Results, and Meaning (WebServer and ApacheBench)
 
